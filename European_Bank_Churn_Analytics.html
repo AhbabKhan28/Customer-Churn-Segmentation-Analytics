@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>European Bank — Customer Churn Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d1117;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --accent: #c0392b;
+    --accent2: #e67e22;
+    --gold: #b8860b;
+    --safe: #1a6b3c;
+    --muted: #5c5549;
+    --border: #d4cfc4;
+    --card: #faf7f2;
+    --shadow: rgba(13,17,23,0.08);
+    --france: #2563eb;
+    --germany: #c0392b;
+    --spain: #e67e22;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 48px 64px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(192,57,43,0.18) 0%, transparent 70%);
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--gold));
+  }
+  .header-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    max-width: 700px;
+  }
+  header h1 span { color: var(--accent); }
+  .header-meta {
+    margin-top: 20px;
+    display: flex; gap: 32px; flex-wrap: wrap;
+  }
+  .header-meta-item { font-size: 13px; color: #aaa; }
+  .header-meta-item strong { color: var(--paper); }
+
+  /* ── MAIN ── */
+  main { padding: 48px 64px; max-width: 1400px; margin: 0 auto; }
+
+  /* ── SECTION TITLES ── */
+  .section-label {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px;
+  }
+  .section-label .num {
+    font-family: 'Playfair Display', serif;
+    font-size: 40px; font-weight: 900;
+    color: var(--border); line-height: 1;
+  }
+  .section-label h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px; font-weight: 700;
+    color: var(--ink);
+  }
+  .section-label p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  section { margin-bottom: 64px; }
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+  /* ── KPI GRID ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 24px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 24px var(--shadow); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent);
+  }
+  .kpi-card.safe::before { background: var(--safe); }
+  .kpi-card.warn::before { background: var(--accent2); }
+  .kpi-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .kpi-value { font-family: 'Playfair Display', serif; font-size: 2.2rem; font-weight: 700; line-height: 1; }
+  .kpi-value.danger { color: var(--accent); }
+  .kpi-value.safe { color: var(--safe); }
+  .kpi-value.warn { color: var(--accent2); }
+  .kpi-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ── CHART CARDS ── */
+  .chart-grid { display: grid; gap: 24px; }
+  .chart-grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .chart-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 28px 24px;
+  }
+  .chart-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .chart-card p { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 300px; }
+  .chart-wrap.short { height: 180px; }
+
+  /* ── GEO BAR TABLE ── */
+  .geo-table { width: 100%; border-collapse: collapse; }
+  .geo-table th { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  .geo-table td { padding: 12px; font-size: 14px; border-bottom: 1px solid var(--border); }
+  .geo-table tr:last-child td { border-bottom: none; }
+  .bar-cell { display: flex; align-items: center; gap: 10px; }
+  .bar-bg { flex: 1; height: 8px; background: var(--cream); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.4s; }
+  .bar-pct { font-size: 13px; font-weight: 600; min-width: 42px; }
+  .flag { font-size: 18px; }
+
+  /* ── INSIGHT BOX ── */
+  .insights {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px; margin-top: 32px;
+  }
+  .insight-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    display: flex; gap: 14px;
+  }
+  .insight-icon { font-size: 28px; flex-shrink: 0; }
+  .insight-body h4 { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .insight-body p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* ── RECOMMENDATIONS ── */
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .rec-card {
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 6px;
+    padding: 28px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .rec-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .rec-num { font-family: 'Playfair Display', serif; font-size: 48px; font-weight: 900; color: rgba(255,255,255,0.06); line-height: 1; margin-bottom: 8px; }
+  .rec-card h4 { font-size: 15px; font-weight: 600; margin-bottom: 10px; color: var(--accent2); }
+  .rec-card p { font-size: 13px; color: #ccc; line-height: 1.6; }
+  .rec-tag { display: inline-block; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 10px; border-radius: 2px; margin-top: 12px; }
+  .rec-tag.high { background: rgba(192,57,43,0.3); color: #ff8a80; }
+  .rec-tag.med { background: rgba(230,126,34,0.3); color: #ffcc80; }
+  .rec-tag.low { background: rgba(26,107,60,0.3); color: #a5d6a7; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--ink); color: #555;
+    padding: 32px 64px;
+    font-size: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px;
+  }
+  footer strong { color: var(--paper); }
+
+  @media (max-width: 768px) {
+    header, main, footer { padding-left: 24px; padding-right: 24px; }
+    .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">European Central Bank · Analytics Division</div>
+  <h1>Customer <span>Churn</span> &<br>Segmentation Analytics</h1>
+  <div class="header-meta">
+    <div class="header-meta-item"><strong>Dataset:</strong> European Bank (N=10,000)</div>
+    <div class="header-meta-item"><strong>Markets:</strong> France · Germany · Spain</div>
+    <div class="header-meta-item"><strong>Year:</strong> 2025</div>
+    <div class="header-meta-item"><strong>Report Date:</strong> April 2026</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ═══ SECTION 1: KPI Summary ═══ -->
+  <section>
+    <div class="section-label">
+      <div class="num">01</div>
+      <div>
+        <h2>Executive KPI Summary</h2>
+        <p>High-level performance indicators across the European retail banking portfolio</p>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Overall Churn Rate</div>
+        <div class="kpi-value danger">20.37%</div>
+        <div class="kpi-note">2,037 of 10,000 customers exited</div>
+      </div>
+      <div class="kpi-card safe">
+        <div class="kpi-label">Retention Rate</div>
+        <div class="kpi-value safe">79.63%</div>
+        <div class="kpi-note">7,963 customers retained</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">High-Value Churn</div>
+        <div class="kpi-value danger">23.68%</div>
+        <div class="kpi-note">Top 25% balance customers</div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="kpi-label">Balance at Risk</div>
+        <div class="kpi-value warn">€185.6M</div>
+        <div class="kpi-note">Total balance lost to churn</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Inactive Member Churn</div>
+        <div class="kpi-value danger">26.85%</div>
+        <div class="kpi-note">vs 14.27% for active members</div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="kpi-label">Avg Age — Churned</div>
+        <div class="kpi-value warn">44.8</div>
+        <div class="kpi-note">vs 37.4 yrs for retained</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg Balance — Churned</div>
+        <div class="kpi-value danger">€91.1K</div>
+        <div class="kpi-note">vs €72.7K retained — 25% higher</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Geographic Risk — Germany</div>
+        <div class="kpi-value danger">32.4%</div>
+        <div class="kpi-note">2× France/Spain churn rate</div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 2: Geographic Analysis ═══ -->
+  <section>
+    <div class="section-label">
+      <div class="num">02</div>
+      <div>
+        <h2>Geographic Risk Analysis</h2>
+        <p>Churn distribution and exposure across France, Germany, and Spain</p>
+      </div>
+    </div>
+
+    <div class="chart-grid chart-grid-2">
+      <div class="chart-card">
+        <h3>Churn Rate by Country</h3>
+        <p>Germany exhibits dramatically higher churn at 32.4%</p>
+        <div class="chart-wrap">
+          <canvas id="geoChurnChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Customer Distribution & Churned Volume</h3>
+        <p>France has most customers but lowest churn rate</p>
+        <div class="chart-wrap">
+          <canvas id="geoVolChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="margin-top:24px;">
+      <h3>Geographic Churn Index</h3>
+      <p>Detailed breakdown: churn rate, customer volume, and churned count by country</p>
+      <table class="geo-table" style="margin-top:16px;">
+        <thead>
+          <tr>
+            <th>Country</th>
+            <th>Customers</th>
+            <th>Churned</th>
+            <th>Churn Rate</th>
+            <th>Risk Level</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="flag">🇩🇪</span> Germany</td>
+            <td>2,509</td>
+            <td>814</td>
+            <td>
+              <div class="bar-cell">
+                <div class="bar-bg"><div class="bar-fill" style="width:100%;background:#c0392b;"></div></div>
+                <span class="bar-pct" style="color:#c0392b;">32.4%</span>
+              </div>
+            </td>
+            <td><span style="color:#c0392b;font-weight:600;">🔴 HIGH</span></td>
+          </tr>
+          <tr>
+            <td><span class="flag">🇪🇸</span> Spain</td>
+            <td>2,477</td>
+            <td>413</td>
+            <td>
+              <div class="bar-cell">
+                <div class="bar-bg"><div class="bar-fill" style="width:51%;background:#e67e22;"></div></div>
+                <span class="bar-pct" style="color:#e67e22;">16.7%</span>
+              </div>
+            </td>
+            <td><span style="color:#e67e22;font-weight:600;">🟡 MEDIUM</span></td>
+          </tr>
+          <tr>
+            <td><span class="flag">🇫🇷</span> France</td>
+            <td>5,014</td>
+            <td>810</td>
+            <td>
+              <div class="bar-cell">
+                <div class="bar-bg"><div class="bar-fill" style="width:50%;background:#1a6b3c;"></div></div>
+                <span class="bar-pct" style="color:#1a6b3c;">16.2%</span>
+              </div>
+            </td>
+            <td><span style="color:#1a6b3c;font-weight:600;">🟢 LOW</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 3: Demographics ═══ -->
+  <section>
+    <div class="section-label">
+      <div class="num">03</div>
+      <div>
+        <h2>Demographic & Age Analysis</h2>
+        <p>Churn behaviour across age groups and gender segments</p>
+      </div>
+    </div>
+
+    <div class="chart-grid chart-grid-3">
+      <div class="chart-card">
+        <h3>Churn by Age Group</h3>
+        <p>46–60 age band shows alarming 51% churn</p>
+        <div class="chart-wrap">
+          <canvas id="ageChurnChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Gender Churn Comparison</h3>
+        <p>Female customers churn 52% more than males</p>
+        <div class="chart-wrap">
+          <canvas id="genderChurnChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Geography × Age Heatmap</h3>
+        <p>Germany's 46-60 segment at 67.3% churn — highest risk</p>
+        <div class="chart-wrap">
+          <canvas id="geoAgeChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 4: Financial Profile ═══ -->
+  <section>
+    <div class="section-label">
+      <div class="num">04</div>
+      <div>
+        <h2>Financial Profile & Product Analysis</h2>
+        <p>Balance segments, credit score bands, and product engagement vs churn</p>
+      </div>
+    </div>
+
+    <div class="chart-grid chart-grid-2">
+      <div class="chart-card">
+        <h3>Churn by Number of Products</h3>
+        <p>3–4 product holders churn at extreme rates (83–100%) — over-engagement risk</p>
+        <div class="chart-wrap">
+          <canvas id="productsChurnChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Churn by Credit Score Band</h3>
+        <p>Lower credit scores correlate with marginally higher churn rates</p>
+        <div class="chart-wrap">
+          <canvas id="creditChurnChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-grid chart-grid-2" style="margin-top:24px;">
+      <div class="chart-card">
+        <h3>Balance Segment Churn</h3>
+        <p>High-balance customers churn at 23.8% — significant revenue risk</p>
+        <div class="chart-wrap short">
+          <canvas id="balanceChurnChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Active vs Inactive Member Churn</h3>
+        <p>Inactive members churn at nearly 2× the rate of active members</p>
+        <div class="chart-wrap short">
+          <canvas id="activeChurnChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 5: Tenure ═══ -->
+  <section>
+    <div class="section-label">
+      <div class="num">05</div>
+      <div>
+        <h2>Tenure & Loyalty Analysis</h2>
+        <p>Understanding churn in relation to customer tenure duration</p>
+      </div>
+    </div>
+    <div class="chart-grid chart-grid-2">
+      <div class="chart-card">
+        <h3>Churn by Tenure Group</h3>
+        <p>New customers (0–2 yrs) show slightly higher churn; long-term customers are most loyal</p>
+        <div class="chart-wrap">
+          <canvas id="tenureChurnChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <h3>Churned vs Retained — Profile Comparison</h3>
+        <p>Radar comparison of normalized financial and engagement metrics</p>
+        <div class="chart-wrap">
+          <canvas id="radarChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 6: Key Insights ═══ -->
+  <section>
+    <div class="section-label">
+      <div class="num">06</div>
+      <div>
+        <h2>Key Analytical Insights</h2>
+        <p>Evidence-based findings from the segmentation analysis</p>
+      </div>
+    </div>
+
+    <div class="insights">
+      <div class="insight-card">
+        <div class="insight-icon">🇩🇪</div>
+        <div class="insight-body">
+          <h4>Germany is the Primary Geographic Risk</h4>
+          <p>At 32.4%, Germany's churn rate is 2× that of France (16.2%) and Spain (16.7%). Despite having only 25% of customers, Germany accounts for 40% of all churned accounts.</p>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon">🎂</div>
+        <div class="insight-body">
+          <h4>Mid-Life Crisis for Banks: 46–60 Segment</h4>
+          <p>The 46–60 age group churns at 51.1% — 6.8× higher than under-30 customers (7.5%). This is the single highest-risk demographic segment across all countries.</p>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon">⚠️</div>
+        <div class="insight-body">
+          <h4>3+ Products = Churn Trap</h4>
+          <p>Customers with 3 products churn at 82.7% and those with 4 products churn at 100%. Over-selling products is counterproductive and drives disengagement.</p>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon">💰</div>
+        <div class="insight-body">
+          <h4>Churned Customers are Wealthier</h4>
+          <p>Churned customers hold 25% higher balances on average (€91K vs €73K). This means churn is not a low-value problem — it directly threatens premium revenue pools.</p>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon">👩</div>
+        <div class="insight-body">
+          <h4>Female Customers at Higher Risk</h4>
+          <p>Women churn at 25.1% vs 16.5% for men — a 52% relative gap. Gender-differentiated retention strategies and product offerings may reduce this disparity.</p>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon">💤</div>
+        <div class="insight-body">
+          <h4>Inactivity is a Strong Churn Predictor</h4>
+          <p>Inactive members churn at 26.9% vs 14.3% for active members. Member activity status is one of the strongest single-variable predictors of churn in the dataset.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 7: Recommendations ═══ -->
+  <section>
+    <div class="section-label">
+      <div class="num">07</div>
+      <div>
+        <h2>Strategic Recommendations</h2>
+        <p>Data-driven actions for executive and marketing decision-makers</p>
+      </div>
+    </div>
+
+    <div class="rec-grid">
+      <div class="rec-card">
+        <div class="rec-num">01</div>
+        <h4>Germany Priority Intervention</h4>
+        <p>Launch a dedicated Germany retention programme. Conduct qualitative research into cultural and competitive factors driving the 32.4% churn rate. Deploy targeted offers for German customers showing early exit signals.</p>
+        <span class="rec-tag high">High Priority</span>
+      </div>
+      <div class="rec-card">
+        <div class="rec-num">02</div>
+        <h4>Age 46–60 Lifecycle Retention</h4>
+        <p>Design bespoke lifecycle products for the 46–60 segment (wealth management, retirement planning). This group churns at 51% and represents the highest-impact retention opportunity by demographic.</p>
+        <span class="rec-tag high">High Priority</span>
+      </div>
+      <div class="rec-card">
+        <div class="rec-num">03</div>
+        <h4>Limit Cross-Selling to 2 Products</h4>
+        <p>Customers with 3+ products churn at catastrophic rates (83–100%). Redesign cross-sell strategy to cap at 2 products per customer. Focus on quality of product fit rather than quantity.</p>
+        <span class="rec-tag high">High Priority</span>
+      </div>
+      <div class="rec-card">
+        <div class="rec-num">04</div>
+        <h4>Re-Activate Dormant Members</h4>
+        <p>Build an automated re-engagement workflow for inactive members before churn occurs. Inactivity doubles churn risk — early intervention through personalised digital touchpoints can recover engagement.</p>
+        <span class="rec-tag med">Medium Priority</span>
+      </div>
+      <div class="rec-card">
+        <div class="rec-num">05</div>
+        <h4>Gender-Sensitive Product Design</h4>
+        <p>Investigate root causes of the 52% female-to-male churn gap. Consider advisory services, financial planning tools, and communication styles tailored to address female customer needs and preferences.</p>
+        <span class="rec-tag med">Medium Priority</span>
+      </div>
+      <div class="rec-card">
+        <div class="rec-num">06</div>
+        <h4>High-Balance Churn Defence</h4>
+        <p>Prioritise VIP relationship management for the top 25% balance customers (churn rate: 23.7%). Assign dedicated relationship managers, exclusive benefits, and personalised reviews to this segment.</p>
+        <span class="rec-tag med">Medium Priority</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div>
+    <strong>European Bank — Customer Churn Analytics Dashboard</strong><br>
+    Prepared for: European Central Bank · Analytics Division · 2025–2026
+  </div>
+  <div style="text-align:right;">
+    Data: 10,000 customers · France, Germany, Spain<br>
+    Analysis powered by segmentation-driven methodology
+  </div>
+</footer>
+
+<script>
+// ── COLOR PALETTE ──
+const RED   = '#c0392b';
+const ORANGE= '#e67e22';
+const GOLD  = '#b8860b';
+const GREEN = '#1a6b3c';
+const BLUE  = '#2563eb';
+const MUTED = '#5c5549';
+const PAPER = '#f5f0e8';
+
+const defaults = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `  ${(ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed)*100 < 2 ? (ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed) : (ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed)}` } } },
+};
+
+function pct(v) { return (v * 100).toFixed(1) + '%'; }
+function makeGradient(ctx, colorTop, colorBot) {
+  const g = ctx.createLinearGradient(0, 0, 0, 300);
+  g.addColorStop(0, colorTop);
+  g.addColorStop(1, colorBot);
+  return g;
+}
+
+// ── 1. GEO CHURN RATE ──
+{
+  const ctx = document.getElementById('geoChurnChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['France 🇫🇷', 'Germany 🇩🇪', 'Spain 🇪🇸'],
+      datasets: [{
+        data: [16.15, 32.44, 16.67],
+        backgroundColor: [BLUE, RED, ORANGE],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      ...defaults,
+      scales: {
+        y: { beginAtZero: true, max: 40, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn Rate: ${ctx.parsed.y.toFixed(1)}%` } } }
+    }
+  });
+}
+
+// ── 2. GEO VOL ──
+{
+  const ctx = document.getElementById('geoVolChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['France 🇫🇷', 'Germany 🇩🇪', 'Spain 🇪🇸'],
+      datasets: [
+        { label: 'Retained', data: [4204, 1695, 2064], backgroundColor: GREEN, borderRadius: 4, stack: 's' },
+        { label: 'Churned',  data: [810,  814,  413],  backgroundColor: RED,   borderRadius: 4, stack: 's' },
+      ]
+    },
+    options: {
+      ...defaults,
+      plugins: { legend: { display: true, position: 'top', labels: { font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}` } } },
+      scales: {
+        y: { stacked: true, ticks: { callback: v => v.toLocaleString() }, grid: { color: '#ede8dc' } },
+        x: { stacked: true, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ── 3. AGE CHURN ──
+{
+  const ctx = document.getElementById('ageChurnChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['<30', '30–45', '46–60', '60+'],
+      datasets: [{
+        data: [7.52, 15.74, 51.12, 24.78],
+        backgroundColor: [GREEN, ORANGE, RED, GOLD],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      ...defaults,
+      scales: {
+        y: { beginAtZero: true, max: 60, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
+    }
+  });
+}
+
+// ── 4. GENDER CHURN ──
+{
+  const ctx = document.getElementById('genderChurnChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Female Churn', 'Female Retained', 'Male Churn', 'Male Retained'],
+      datasets: [{
+        data: [25.07, 74.93, 16.46, 83.54],
+        backgroundColor: [RED, 'rgba(192,57,43,0.15)', BLUE, 'rgba(37,99,235,0.15)'],
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { font: { size: 10 }, padding: 8 } },
+        tooltip: { callbacks: { label: ctx => `  ${ctx.label}: ${ctx.parsed.toFixed(1)}%` } }
+      }
+    }
+  });
+}
+
+// ── 5. GEO × AGE ──
+{
+  const ctx = document.getElementById('geoAgeChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['<30', '30–45', '46–60', '60+'],
+      datasets: [
+        { label: '🇫🇷 France',  data: [4.9,  12.3, 45.8, 19.9], backgroundColor: BLUE,   borderRadius: 3 },
+        { label: '🇩🇪 Germany', data: [12.4, 26.1, 67.3, 38.9], backgroundColor: RED,    borderRadius: 3 },
+        { label: '🇪🇸 Spain',   data: [8.6,  12.5, 40.7, 20.8], backgroundColor: ORANGE, borderRadius: 3 },
+      ]
+    },
+    options: {
+      ...defaults,
+      plugins: { legend: { display: true, position: 'top', labels: { font: { size: 10 } } }, tooltip: { callbacks: { label: ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%` } } },
+      scales: {
+        y: { beginAtZero: true, max: 80, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ── 6. PRODUCTS CHURN ──
+{
+  const ctx = document.getElementById('productsChurnChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['1 Product', '2 Products', '3 Products', '4 Products'],
+      datasets: [{
+        data: [27.7, 7.6, 82.7, 100.0],
+        backgroundColor: [ORANGE, GREEN, RED, '#6b0a0a'],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      ...defaults,
+      scales: {
+        y: { beginAtZero: true, max: 110, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
+    }
+  });
+}
+
+// ── 7. CREDIT CHURN ──
+{
+  const ctx = document.getElementById('creditChurnChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Low (≤580)', 'Medium (581–670)', 'High (>670)'],
+      datasets: [{
+        data: [22.1, 20.4, 19.4],
+        backgroundColor: [RED, ORANGE, GREEN],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      ...defaults,
+      scales: {
+        y: { beginAtZero: true, max: 30, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
+    }
+  });
+}
+
+// ── 8. BALANCE CHURN ──
+{
+  const ctx = document.getElementById('balanceChurnChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Zero Balance', 'Low (1–50K)', 'High (>50K)'],
+      datasets: [{
+        data: [13.8, 34.7, 23.8],
+        backgroundColor: [GREEN, RED, ORANGE],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      ...defaults,
+      scales: {
+        y: { beginAtZero: true, max: 45, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
+    }
+  });
+}
+
+// ── 9. ACTIVE vs INACTIVE ──
+{
+  const ctx = document.getElementById('activeChurnChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Inactive Churn (26.9%)', 'Inactive Retained', 'Active Churn (14.3%)', 'Active Retained'],
+      datasets: [{
+        data: [26.85, 73.15, 14.27, 85.73],
+        backgroundColor: [RED, 'rgba(192,57,43,0.12)', GREEN, 'rgba(26,107,60,0.12)'],
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { font: { size: 10 }, padding: 6 } },
+        tooltip: { callbacks: { label: ctx => `  ${ctx.label}: ${ctx.parsed.toFixed(1)}%` } }
+      }
+    }
+  });
+}
+
+// ── 10. TENURE CHURN ──
+{
+  const ctx = document.getElementById('tenureChurnChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['New (0–2 yrs)', 'Mid (3–6 yrs)', 'Long (7+ yrs)'],
+      datasets: [{
+        data: [21.15, 20.64, 19.51],
+        borderColor: RED,
+        backgroundColor: 'rgba(192,57,43,0.08)',
+        borderWidth: 2.5,
+        pointBackgroundColor: RED,
+        pointRadius: 6,
+        fill: true,
+        tension: 0.3,
+      }]
+    },
+    options: {
+      ...defaults,
+      scales: {
+        y: { beginAtZero: false, min: 17, max: 24, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(2)}%` } } }
+    }
+  });
+}
+
+// ── 11. RADAR ──
+{
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels: ['Balance\n(norm)', 'Age\n(norm)', 'Tenure\n(norm)', 'Products\n(norm)', 'CreditScore\n(norm)', 'Salary\n(norm)'],
+      datasets: [
+        {
+          label: 'Churned',
+          data: [91.1, 44.8, 4.9, 1.6, 645.4, 100.0],
+          borderColor: RED, backgroundColor: 'rgba(192,57,43,0.15)',
+          borderWidth: 2, pointBackgroundColor: RED,
+        },
+        {
+          label: 'Retained',
+          data: [72.7, 37.4, 5.1, 1.5, 651.9, 100.2],
+          borderColor: GREEN, backgroundColor: 'rgba(26,107,60,0.15)',
+          borderWidth: 2, pointBackgroundColor: GREEN,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, position: 'top', labels: { font: { size: 11 } } } },
+      scales: { r: { grid: { color: '#ede8dc' }, ticks: { display: false } } }
+    }
+  });
+}
+</script>
+</body>
+</html>

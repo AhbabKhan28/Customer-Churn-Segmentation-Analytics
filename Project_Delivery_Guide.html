@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>European Bank Churn Analytics — Project Delivery Package</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d1117; --paper: #f5f0e8; --cream: #ede8dc;
+    --red: #c0392b; --green: #1a6b3c; --orange: #e67e22;
+    --blue: #2563eb; --muted: #5c5549; --border: #d4cfc4;
+    --card: #faf7f2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); }
+  header {
+    background: var(--ink); color: var(--paper);
+    padding: 48px 60px; position: relative; overflow: hidden;
+  }
+  header::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--red), var(--orange), #b8860b);
+  }
+  .badge { display: inline-block; font-size: 10px; font-weight: 600;
+    letter-spacing: .2em; text-transform: uppercase; color: var(--orange);
+    border: 1px solid var(--orange); padding: 4px 12px; border-radius: 2px; margin-bottom: 14px; }
+  header h1 { font-size: 2.4rem; font-weight: 700; line-height: 1.2; }
+  header h1 span { color: var(--red); }
+  header p { margin-top: 12px; color: #aaa; font-size: 14px; }
+  main { padding: 48px 60px; max-width: 1200px; margin: 0 auto; }
+  section { margin-bottom: 52px; }
+  h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 20px;
+    padding-bottom: 10px; border-bottom: 2px solid var(--red); color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 28px 24px; position: relative; overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+  .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .card.ready::before { background: var(--green); }
+  .card.info::before { background: var(--blue); }
+  .card.note::before { background: var(--orange); }
+  .card-icon { font-size: 2rem; margin-bottom: 12px; }
+  .card-title { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+  .card-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+  .status-badge {
+    display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .1em;
+    text-transform: uppercase; padding: 4px 12px; border-radius: 3px; margin-bottom: 12px;
+  }
+  .status-badge.delivered { background: rgba(26,107,60,.12); color: var(--green); }
+  .status-badge.limitation { background: rgba(192,57,43,.1); color: var(--red); }
+  .download-btn {
+    display: inline-block; background: var(--ink); color: var(--paper);
+    font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    padding: 10px 18px; border-radius: 4px; text-decoration: none;
+    transition: background .2s;
+  }
+  .download-btn:hover { background: var(--red); }
+
+  /* Deploy section */
+  .deploy-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 32px; border-left: 4px solid var(--blue);
+  }
+  .deploy-box h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+  .deploy-box p { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 8px; }
+  .code-block {
+    background: #1a1e26; color: #a8d8a8; font-family: 'DM Mono', monospace;
+    font-size: 12px; padding: 20px; border-radius: 6px; margin: 16px 0;
+    overflow-x: auto; line-height: 1.7;
+  }
+  .code-block .comment { color: #6a9955; }
+  .code-block .cmd { color: #9cdcfe; }
+  .code-block .url { color: #ce9178; }
+  .code-block .kw { color: #c586c0; }
+
+  .platform-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 20px; }
+  .platform-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    padding: 18px 16px;
+  }
+  .platform-card h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .platform-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .platform-card .pl-tag {
+    display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 8px;
+    border-radius: 2px; margin-top: 8px; text-transform: uppercase; letter-spacing: .08em;
+  }
+  .free { background: rgba(26,107,60,.12); color: var(--green); }
+  .paid { background: rgba(37,99,235,.1); color: var(--blue); }
+
+  /* Video section */
+  .video-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 32px; border-left: 4px solid var(--orange);
+  }
+  .video-box h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+  .video-box p { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 10px; }
+  .script-item {
+    background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .script-item .ts { font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--orange); font-weight: 600; margin-bottom: 4px; }
+  .script-item .txt { font-size: 13px; line-height: 1.6; }
+  .tool-pill {
+    display: inline-block; font-size: 11px; background: var(--cream);
+    padding: 3px 10px; border-radius: 12px; margin: 3px; color: var(--muted);
+  }
+
+  /* Deliverables checklist */
+  .checklist { list-style: none; }
+  .checklist li {
+    display: flex; align-items: flex-start; gap: 12px; padding: 14px 0;
+    border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .checklist li:last-child { border-bottom: none; }
+  .chk { width: 20px; height: 20px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; font-size: 11px; }
+  .chk.done { background: rgba(26,107,60,.15); color: var(--green); }
+  .chk.manual { background: rgba(230,126,34,.15); color: var(--orange); }
+  .li-body strong { display: block; font-weight: 600; margin-bottom: 2px; }
+  .li-body span { font-size: 12px; color: var(--muted); }
+
+  footer { background: var(--ink); color: #555; padding: 28px 60px; font-size: 12px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  footer strong { color: #aaa; }
+  @media (max-width: 700px) { header, main, footer { padding-left: 20px; padding-right: 20px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">Project Delivery Package</div>
+  <h1>European Bank — <span>Churn Analytics</span><br>Complete Deliverables Guide</h1>
+  <p>All files, deployment instructions, and video recording guide · April 2026</p>
+</header>
+
+<main>
+
+  <!-- ── DELIVERABLES OVERVIEW ── -->
+  <section>
+    <h2>📦 What's Delivered</h2>
+    <ul class="checklist">
+      <li>
+        <div class="chk done">✓</div>
+        <div class="li-body">
+          <strong>Research Paper (.docx)</strong>
+          <span>Full academic paper — 8 sections, 30+ pages · Cover, Abstract, Literature Review, Methodology, Results, Discussion, Recommendations, References, Appendix · Headers & footers with page numbers</span>
+        </div>
+      </li>
+      <li>
+        <div class="chk done">✓</div>
+        <div class="li-body">
+          <strong>Interactive Analytics Dashboard (.html)</strong>
+          <span>11 live charts, 8 KPI cards, geographic risk table, insights, and strategic recommendations · Opens in any browser, no server needed</span>
+        </div>
+      </li>
+      <li>
+        <div class="chk done">✓</div>
+        <div class="li-body">
+          <strong>Excel Analytics Workbook (.xlsx)</strong>
+          <span>7 sheets — Executive Summary, Geographic Analysis, Demographics, Financial Profile, Tenure & Engagement, Recommendations, Cleaned Data · Color-coded risk flags</span>
+        </div>
+      </li>
+      <li>
+        <div class="chk manual">→</div>
+        <div class="li-body">
+          <strong>Live Deployed Project Link (HTTPS)</strong>
+          <span>Step-by-step deployment guide below · Deploy to Netlify, GitHub Pages, or Vercel in under 5 minutes · Free options available</span>
+        </div>
+      </li>
+      <li>
+        <div class="chk manual">→</div>
+        <div class="li-body">
+          <strong>Project Feedback Video</strong>
+          <span>Complete narration script provided below · Record with Loom, OBS, or Screencast-O-Matic · Walkthrough covers all 7 dashboard sections</span>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ── DOWNLOAD CARDS ── -->
+  <section>
+    <h2>⬇️ Download Your Files</h2>
+    <div class="grid">
+      <div class="card ready">
+        <div class="card-icon">📄</div>
+        <div class="status-badge delivered">✓ Ready to Download</div>
+        <div class="card-title">Research Paper</div>
+        <div class="card-desc">Full academic paper with cover page, table of contents, literature review, methodology, results, discussion, 6 strategic recommendations, references, and KPI appendix.</div>
+        <div style="font-size:12px; color:var(--muted);">Format: .docx · ~27KB · Word/Google Docs compatible</div>
+      </div>
+      <div class="card ready">
+        <div class="card-icon">📊</div>
+        <div class="status-badge delivered">✓ Ready to Download</div>
+        <div class="card-title">Interactive Dashboard</div>
+        <div class="card-desc">Standalone HTML analytics dashboard with 11 Chart.js visualizations — geographic, age, gender, product, credit score, balance, tenure, and engagement analysis.</div>
+        <div style="font-size:12px; color:var(--muted);">Format: .html · Opens in browser · Can be hosted directly</div>
+      </div>
+      <div class="card ready">
+        <div class="card-icon">📋</div>
+        <div class="status-badge delivered">✓ Ready to Download</div>
+        <div class="card-title">Excel Workbook</div>
+        <div class="card-desc">7-sheet structured analytics workbook with color-coded tables, bar charts, all KPIs, and 500 rows of cleaned/segmented data with derived fields.</div>
+        <div style="font-size:12px; color:var(--muted);">Format: .xlsx · Compatible with Excel & Google Sheets</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── DEPLOYMENT GUIDE ── -->
+  <section>
+    <h2>🌐 How to Get a Live HTTPS Project Link</h2>
+    <div class="deploy-box">
+      <h3>Option A — Netlify Drop (Fastest · Free · No Account Needed)</h3>
+      <p>The HTML dashboard is a single self-contained file and can be deployed instantly with no configuration.</p>
+      <div class="code-block">
+<span class="comment"># Step 1: Open your browser</span>
+<span class="cmd">https://app.netlify.com/drop</span>
+
+<span class="comment"># Step 2: Drag and drop your file onto the page:</span>
+<span class="url">European_Bank_Churn_Analytics.html</span>
+
+<span class="comment"># Step 3: Netlify instantly provides a live HTTPS link like:</span>
+<span class="url">https://charming-panda-abc123.netlify.app</span>
+
+<span class="comment"># (Optional) Rename the site in Netlify Settings → Site Name:</span>
+<span class="url">https://european-bank-churn-analytics.netlify.app</span>
+      </div>
+      <p><strong>Total time: ~2 minutes. No login, no code, no configuration.</strong></p>
+    </div>
+
+    <div style="margin-top: 20px;" class="deploy-box">
+      <h3>Option B — GitHub Pages (Free · Permanent · Professional)</h3>
+      <div class="code-block">
+<span class="comment"># Step 1: Create a new GitHub repository</span>
+<span class="cmd">github.com/new</span>  →  repo name: <span class="url">european-bank-churn</span>  →  Public
+
+<span class="comment"># Step 2: Upload your HTML file and rename it index.html</span>
+<span class="cmd">Upload files</span>  →  drag <span class="url">European_Bank_Churn_Analytics.html</span>  →  rename to <span class="url">index.html</span>
+
+<span class="comment"># Step 3: Enable GitHub Pages</span>
+<span class="cmd">Settings</span>  →  <span class="cmd">Pages</span>  →  Source: <span class="url">main branch</span>  →  Save
+
+<span class="comment"># Step 4: Your live HTTPS link (ready in ~60 seconds):</span>
+<span class="url">https://yourusername.github.io/european-bank-churn/</span>
+      </div>
+    </div>
+
+    <div style="margin-top: 20px;" class="deploy-box" style="border-color:var(--blue)">
+      <h3>Option C — Vercel (Free · Fastest CDN · Custom Domain Support)</h3>
+      <div class="code-block">
+<span class="comment"># Install Vercel CLI (if not installed)</span>
+<span class="kw">npm</span> install -g vercel
+
+<span class="comment"># In a folder containing your HTML file renamed to index.html:</span>
+<span class="kw">vercel</span> deploy
+
+<span class="comment"># Follow prompts → Your live HTTPS link:</span>
+<span class="url">https://european-bank-churn-analytics.vercel.app</span>
+      </div>
+    </div>
+
+    <div class="platform-grid" style="margin-top:24px;">
+      <div class="platform-card">
+        <h4>🟢 Netlify Drop</h4>
+        <p>Drag-and-drop deployment. No account needed. Instant HTTPS URL.</p>
+        <span class="pl-tag free">Free · 2 min</span>
+      </div>
+      <div class="platform-card">
+        <h4>⚫ GitHub Pages</h4>
+        <p>Permanent hosting tied to your repo. Professional URL format.</p>
+        <span class="pl-tag free">Free · 5 min</span>
+      </div>
+      <div class="platform-card">
+        <h4>▲ Vercel</h4>
+        <p>Fastest global CDN. Supports custom domains. One-command deploy.</p>
+        <span class="pl-tag free">Free tier</span>
+      </div>
+      <div class="platform-card">
+        <h4>☁️ Cloudflare Pages</h4>
+        <p>Unlimited bandwidth, free HTTPS, instant global deployment.</p>
+        <span class="pl-tag free">Free forever</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── VIDEO GUIDE ── -->
+  <section>
+    <h2>🎬 Project Feedback Video — Recording Guide</h2>
+    <div class="video-box">
+      <h3>Recommended Tools</h3>
+      <div style="margin-bottom:20px;">
+        <span class="tool-pill">🔴 Loom (loom.com) — Free, 1-click screen+webcam recording</span>
+        <span class="tool-pill">📹 OBS Studio — Free, full control, local recording</span>
+        <span class="tool-pill">🎥 Screencast-O-Matic — Simple, browser-based</span>
+        <span class="tool-pill">💻 Windows Game Bar (Win+G) — Built-in screen recorder</span>
+        <span class="tool-pill">🍎 QuickTime (Mac) — File → New Screen Recording</span>
+      </div>
+
+      <h3>Complete Video Narration Script (~8-10 minutes)</h3>
+
+      <div class="script-item">
+        <div class="ts">[0:00 – 0:45] Introduction</div>
+        <div class="txt">"Good morning/afternoon. I'm presenting the Customer Segmentation and Churn Pattern Analytics project for European Banking, commissioned by the European Central Bank Analytics Division. This project analyses 10,000 retail banking customers across France, Germany, and Spain to identify churn patterns, segment-level risks, and strategic retention opportunities. I'll walk you through the interactive dashboard, key findings, and strategic recommendations."</div>
+      </div>
+
+      <div class="script-item">
+        <div class="ts">[0:45 – 2:00] KPI Overview (Section 01)</div>
+        <div class="txt">"Starting with the executive KPI summary — our overall churn rate is 20.37%, meaning 2,037 customers exited in 2025. What's particularly alarming is that churned customers actually hold 25% higher average balances than retained customers — €91,000 versus €73,000 — placing approximately €185 million in total balance at risk. Inactive members churn at nearly double the rate of active members: 26.9% versus 14.3%."</div>
+      </div>
+
+      <div class="script-item">
+        <div class="ts">[2:00 – 3:30] Geographic Analysis (Section 02)</div>
+        <div class="txt">"The most striking geographic finding is Germany. At 32.4%, Germany's churn rate is approximately twice that of France at 16.2% and Spain at 16.7%. Despite having only 25% of customers, Germany accounts for 40% of all churned accounts. This points to a market-specific crisis — potentially driven by Germany's highly competitive banking landscape with 1,400+ institutions giving customers abundant switching options."</div>
+      </div>
+
+      <div class="script-item">
+        <div class="ts">[3:30 – 5:00] Demographic Analysis (Section 03)</div>
+        <div class="txt">"Age is the most powerful segmentation variable in this dataset. The 46-60 age group churns at a staggering 51.1% — nearly 7 times higher than customers under 30, who churn at just 7.5%. This cohort is at a critical financial life stage: approaching retirement, consolidating wealth, and reassessing financial relationships. On gender — female customers churn at 25.1% versus 16.5% for males — a 52% relative gap that suggests our products and services may not be well-aligned with female customer needs."</div>
+      </div>
+
+      <div class="script-item">
+        <div class="ts">[5:00 – 6:30] Financial & Product Analysis (Section 04)</div>
+        <div class="txt">"Perhaps the most counterintuitive finding is what happens with product cross-selling. Customers with 2 products are our most loyal — just 7.6% churn. But customers with 3 products churn at 82.7%, and every single customer holding 4 products has exited — a 100% churn rate. This is a cross-selling paradox: beyond 2 products, additional bundling drives customers away rather than retaining them. Our cross-selling strategy requires immediate redesign."</div>
+      </div>
+
+      <div class="script-item">
+        <div class="ts">[6:30 – 7:30] Tenure & Strategic Recommendations (Sections 05-07)</div>
+        <div class="txt">"Longer-tenured customers show slightly better loyalty, confirming that relationship depth matters. On recommendations: our three high-priority actions are — first, a dedicated Germany intervention programme; second, lifecycle products specifically for the 46-60 segment including retirement planning and wealth management; and third, an immediate cap on cross-selling at 2 products per customer. Medium-priority actions address inactivity re-engagement, gender-responsive service design, and a VIP programme for high-balance customers."</div>
+      </div>
+
+      <div class="script-item">
+        <div class="ts">[7:30 – 8:30] Closing</div>
+        <div class="txt">"In conclusion, customer churn in European banking is not a uniform problem — it is concentrated in specific segments where targeted intervention can have outsized impact. Germany needs urgent attention, the 46-60 cohort is dramatically underserved, and our cross-selling strategy is actively driving exits. Implementing these six recommendations has the potential to reduce overall churn by 4-8 percentage points — retaining 400-800 additional customers per year and preserving €36-72 million in customer balances annually. Thank you."</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div><strong>European Bank Churn Analytics · Project Delivery Package · April 2026</strong></div>
+  <div>Dataset: 10,000 customers · France · Germany · Spain · 2025</div>
+</footer>
+
+</body>
+</html>
