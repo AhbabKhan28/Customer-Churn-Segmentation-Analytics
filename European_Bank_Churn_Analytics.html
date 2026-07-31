@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>European Bank — Customer Churn Analytics</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous" onerror="window.chartLibraryLoadFailed = true;"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -154,6 +154,25 @@
   }
   .chart-card p { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
   .chart-wrap { position: relative; height: 240px; }
+  .chart-error {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    gap: 6px; padding: 16px;
+    background: rgba(192,57,43,0.06);
+    border: 1px dashed var(--accent);
+    border-radius: 4px;
+    font-size: 12px; color: var(--accent);
+  }
+  .chart-error strong { font-size: 12px; font-weight: 600; }
+  .page-error {
+    background: rgba(192,57,43,0.08);
+    border: 1px solid var(--accent);
+    border-left-width: 4px;
+    border-radius: 4px;
+    padding: 16px 20px;
+    margin-bottom: 32px;
+    font-size: 13px; color: var(--accent);
+  }
   .chart-wrap.tall { height: 300px; }
   .chart-wrap.short { height: 180px; }
 
@@ -614,6 +633,76 @@
 </footer>
 
 <script>
+// ── ERROR REPORTING ──
+const LOG_PREFIX = '[churn-dashboard]';
+
+function logError(context, error) {
+  console.error(`${LOG_PREFIX} ${context}:`, error);
+}
+
+function showPageError(message) {
+  const main = document.querySelector('main');
+  if (!main) return;
+  const banner = document.createElement('div');
+  banner.className = 'page-error';
+  banner.setAttribute('role', 'alert');
+  banner.textContent = message;
+  main.prepend(banner);
+}
+
+function showChartError(canvasId, error) {
+  const canvas = document.getElementById(canvasId);
+  const wrap = canvas && canvas.parentElement;
+  if (!wrap) return;
+  canvas.style.display = 'none';
+  const box = document.createElement('div');
+  box.className = 'chart-error';
+  box.setAttribute('role', 'alert');
+  const title = document.createElement('strong');
+  title.textContent = 'Chart could not be rendered';
+  const detail = document.createElement('span');
+  detail.textContent = error.message;
+  box.append(title, detail);
+  wrap.appendChild(box);
+}
+
+// A failure in one chart must never prevent the remaining charts from rendering,
+// and must never leave an empty canvas with no explanation.
+function renderChart(canvasId, config) {
+  try {
+    if (typeof Chart === 'undefined') {
+      throw new Error('Chart.js library is unavailable.');
+    }
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) {
+      throw new Error(`Canvas element "#${canvasId}" is missing from the page.`);
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error(`2D rendering context unavailable for "#${canvasId}".`);
+    }
+    return new Chart(ctx, config);
+  } catch (error) {
+    logError(`failed to render chart "${canvasId}"`, error);
+    showChartError(canvasId, error);
+    return null;
+  }
+}
+
+window.addEventListener('error', event => {
+  logError('uncaught error', event.error || event.message);
+});
+window.addEventListener('unhandledrejection', event => {
+  logError('unhandled promise rejection', event.reason);
+});
+
+if (window.chartLibraryLoadFailed || typeof Chart === 'undefined') {
+  const message = 'Chart.js could not be loaded from the CDN, so the visualisations below are unavailable. '
+    + 'All figures remain readable in the KPI cards and tables.';
+  logError('chart library load', new Error(message));
+  showPageError(message);
+}
+
 // ── COLOR PALETTE ──
 const RED   = '#c0392b';
 const ORANGE= '#e67e22';
@@ -637,276 +726,243 @@ function makeGradient(ctx, colorTop, colorBot) {
 }
 
 // ── 1. GEO CHURN RATE ──
-{
-  const ctx = document.getElementById('geoChurnChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: ['France 🇫🇷', 'Germany 🇩🇪', 'Spain 🇪🇸'],
-      datasets: [{
-        data: [16.15, 32.44, 16.67],
-        backgroundColor: [BLUE, RED, ORANGE],
-        borderRadius: 4,
-      }]
+renderChart('geoChurnChart', {
+  type: 'bar',
+  data: {
+    labels: ['France 🇫🇷', 'Germany 🇩🇪', 'Spain 🇪🇸'],
+    datasets: [{
+      data: [16.15, 32.44, 16.67],
+      backgroundColor: [BLUE, RED, ORANGE],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    ...defaults,
+    scales: {
+      y: { beginAtZero: true, max: 40, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+      x: { grid: { display: false } }
     },
-    options: {
-      ...defaults,
-      scales: {
-        y: { beginAtZero: true, max: 40, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
-        x: { grid: { display: false } }
-      },
-      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn Rate: ${ctx.parsed.y.toFixed(1)}%` } } }
-    }
-  });
-}
+    plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn Rate: ${ctx.parsed.y.toFixed(1)}%` } } }
+  }
+});
 
 // ── 2. GEO VOL ──
-{
-  const ctx = document.getElementById('geoVolChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: ['France 🇫🇷', 'Germany 🇩🇪', 'Spain 🇪🇸'],
-      datasets: [
-        { label: 'Retained', data: [4204, 1695, 2064], backgroundColor: GREEN, borderRadius: 4, stack: 's' },
-        { label: 'Churned',  data: [810,  814,  413],  backgroundColor: RED,   borderRadius: 4, stack: 's' },
-      ]
-    },
-    options: {
-      ...defaults,
-      plugins: { legend: { display: true, position: 'top', labels: { font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}` } } },
-      scales: {
-        y: { stacked: true, ticks: { callback: v => v.toLocaleString() }, grid: { color: '#ede8dc' } },
-        x: { stacked: true, grid: { display: false } }
-      }
+renderChart('geoVolChart', {
+  type: 'bar',
+  data: {
+    labels: ['France 🇫🇷', 'Germany 🇩🇪', 'Spain 🇪🇸'],
+    datasets: [
+      { label: 'Retained', data: [4204, 1695, 2064], backgroundColor: GREEN, borderRadius: 4, stack: 's' },
+      { label: 'Churned',  data: [810,  814,  413],  backgroundColor: RED,   borderRadius: 4, stack: 's' },
+    ]
+  },
+  options: {
+    ...defaults,
+    plugins: { legend: { display: true, position: 'top', labels: { font: { size: 11 } } }, tooltip: { callbacks: { label: ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}` } } },
+    scales: {
+      y: { stacked: true, ticks: { callback: v => v.toLocaleString() }, grid: { color: '#ede8dc' } },
+      x: { stacked: true, grid: { display: false } }
     }
-  });
-}
+  }
+});
 
 // ── 3. AGE CHURN ──
-{
-  const ctx = document.getElementById('ageChurnChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: ['<30', '30–45', '46–60', '60+'],
-      datasets: [{
-        data: [7.52, 15.74, 51.12, 24.78],
-        backgroundColor: [GREEN, ORANGE, RED, GOLD],
-        borderRadius: 4,
-      }]
+renderChart('ageChurnChart', {
+  type: 'bar',
+  data: {
+    labels: ['<30', '30–45', '46–60', '60+'],
+    datasets: [{
+      data: [7.52, 15.74, 51.12, 24.78],
+      backgroundColor: [GREEN, ORANGE, RED, GOLD],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    ...defaults,
+    scales: {
+      y: { beginAtZero: true, max: 60, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+      x: { grid: { display: false } }
     },
-    options: {
-      ...defaults,
-      scales: {
-        y: { beginAtZero: true, max: 60, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
-        x: { grid: { display: false } }
-      },
-      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
-    }
-  });
-}
+    plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
+  }
+});
 
 // ── 4. GENDER CHURN ──
-{
-  const ctx = document.getElementById('genderChurnChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: ['Female Churn', 'Female Retained', 'Male Churn', 'Male Retained'],
-      datasets: [{
-        data: [25.07, 74.93, 16.46, 83.54],
-        backgroundColor: [RED, 'rgba(192,57,43,0.15)', BLUE, 'rgba(37,99,235,0.15)'],
-        borderWidth: 0,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: true, position: 'bottom', labels: { font: { size: 10 }, padding: 8 } },
-        tooltip: { callbacks: { label: ctx => `  ${ctx.label}: ${ctx.parsed.toFixed(1)}%` } }
-      }
+renderChart('genderChurnChart', {
+  type: 'doughnut',
+  data: {
+    labels: ['Female Churn', 'Female Retained', 'Male Churn', 'Male Retained'],
+    datasets: [{
+      data: [25.07, 74.93, 16.46, 83.54],
+      backgroundColor: [RED, 'rgba(192,57,43,0.15)', BLUE, 'rgba(37,99,235,0.15)'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, position: 'bottom', labels: { font: { size: 10 }, padding: 8 } },
+      tooltip: { callbacks: { label: ctx => `  ${ctx.label}: ${ctx.parsed.toFixed(1)}%` } }
     }
-  });
-}
+  }
+});
 
 // ── 5. GEO × AGE ──
-{
-  const ctx = document.getElementById('geoAgeChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: ['<30', '30–45', '46–60', '60+'],
-      datasets: [
-        { label: '🇫🇷 France',  data: [4.9,  12.3, 45.8, 19.9], backgroundColor: BLUE,   borderRadius: 3 },
-        { label: '🇩🇪 Germany', data: [12.4, 26.1, 67.3, 38.9], backgroundColor: RED,    borderRadius: 3 },
-        { label: '🇪🇸 Spain',   data: [8.6,  12.5, 40.7, 20.8], backgroundColor: ORANGE, borderRadius: 3 },
-      ]
-    },
-    options: {
-      ...defaults,
-      plugins: { legend: { display: true, position: 'top', labels: { font: { size: 10 } } }, tooltip: { callbacks: { label: ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%` } } },
-      scales: {
-        y: { beginAtZero: true, max: 80, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
-        x: { grid: { display: false } }
-      }
+renderChart('geoAgeChart', {
+  type: 'bar',
+  data: {
+    labels: ['<30', '30–45', '46–60', '60+'],
+    datasets: [
+      { label: '🇫🇷 France',  data: [4.9,  12.3, 45.8, 19.9], backgroundColor: BLUE,   borderRadius: 3 },
+      { label: '🇩🇪 Germany', data: [12.4, 26.1, 67.3, 38.9], backgroundColor: RED,    borderRadius: 3 },
+      { label: '🇪🇸 Spain',   data: [8.6,  12.5, 40.7, 20.8], backgroundColor: ORANGE, borderRadius: 3 },
+    ]
+  },
+  options: {
+    ...defaults,
+    plugins: { legend: { display: true, position: 'top', labels: { font: { size: 10 } } }, tooltip: { callbacks: { label: ctx => `  ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%` } } },
+    scales: {
+      y: { beginAtZero: true, max: 80, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+      x: { grid: { display: false } }
     }
-  });
-}
+  }
+});
 
 // ── 6. PRODUCTS CHURN ──
-{
-  const ctx = document.getElementById('productsChurnChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: ['1 Product', '2 Products', '3 Products', '4 Products'],
-      datasets: [{
-        data: [27.7, 7.6, 82.7, 100.0],
-        backgroundColor: [ORANGE, GREEN, RED, '#6b0a0a'],
-        borderRadius: 4,
-      }]
+renderChart('productsChurnChart', {
+  type: 'bar',
+  data: {
+    labels: ['1 Product', '2 Products', '3 Products', '4 Products'],
+    datasets: [{
+      data: [27.7, 7.6, 82.7, 100.0],
+      backgroundColor: [ORANGE, GREEN, RED, '#6b0a0a'],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    ...defaults,
+    scales: {
+      y: { beginAtZero: true, max: 110, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+      x: { grid: { display: false } }
     },
-    options: {
-      ...defaults,
-      scales: {
-        y: { beginAtZero: true, max: 110, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
-        x: { grid: { display: false } }
-      },
-      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
-    }
-  });
-}
+    plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
+  }
+});
 
 // ── 7. CREDIT CHURN ──
-{
-  const ctx = document.getElementById('creditChurnChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: ['Low (≤580)', 'Medium (581–670)', 'High (>670)'],
-      datasets: [{
-        data: [22.1, 20.4, 19.4],
-        backgroundColor: [RED, ORANGE, GREEN],
-        borderRadius: 4,
-      }]
+renderChart('creditChurnChart', {
+  type: 'bar',
+  data: {
+    labels: ['Low (≤580)', 'Medium (581–670)', 'High (>670)'],
+    datasets: [{
+      data: [22.1, 20.4, 19.4],
+      backgroundColor: [RED, ORANGE, GREEN],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    ...defaults,
+    scales: {
+      y: { beginAtZero: true, max: 30, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+      x: { grid: { display: false } }
     },
-    options: {
-      ...defaults,
-      scales: {
-        y: { beginAtZero: true, max: 30, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
-        x: { grid: { display: false } }
-      },
-      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
-    }
-  });
-}
+    plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
+  }
+});
 
 // ── 8. BALANCE CHURN ──
-{
-  const ctx = document.getElementById('balanceChurnChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: ['Zero Balance', 'Low (1–50K)', 'High (>50K)'],
-      datasets: [{
-        data: [13.8, 34.7, 23.8],
-        backgroundColor: [GREEN, RED, ORANGE],
-        borderRadius: 4,
-      }]
+renderChart('balanceChurnChart', {
+  type: 'bar',
+  data: {
+    labels: ['Zero Balance', 'Low (1–50K)', 'High (>50K)'],
+    datasets: [{
+      data: [13.8, 34.7, 23.8],
+      backgroundColor: [GREEN, RED, ORANGE],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    ...defaults,
+    scales: {
+      y: { beginAtZero: true, max: 45, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+      x: { grid: { display: false } }
     },
-    options: {
-      ...defaults,
-      scales: {
-        y: { beginAtZero: true, max: 45, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
-        x: { grid: { display: false } }
-      },
-      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
-    }
-  });
-}
+    plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(1)}%` } } }
+  }
+});
 
 // ── 9. ACTIVE vs INACTIVE ──
-{
-  const ctx = document.getElementById('activeChurnChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: ['Inactive Churn (26.9%)', 'Inactive Retained', 'Active Churn (14.3%)', 'Active Retained'],
-      datasets: [{
-        data: [26.85, 73.15, 14.27, 85.73],
-        backgroundColor: [RED, 'rgba(192,57,43,0.12)', GREEN, 'rgba(26,107,60,0.12)'],
-        borderWidth: 0,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: true, position: 'bottom', labels: { font: { size: 10 }, padding: 6 } },
-        tooltip: { callbacks: { label: ctx => `  ${ctx.label}: ${ctx.parsed.toFixed(1)}%` } }
-      }
+renderChart('activeChurnChart', {
+  type: 'doughnut',
+  data: {
+    labels: ['Inactive Churn (26.9%)', 'Inactive Retained', 'Active Churn (14.3%)', 'Active Retained'],
+    datasets: [{
+      data: [26.85, 73.15, 14.27, 85.73],
+      backgroundColor: [RED, 'rgba(192,57,43,0.12)', GREEN, 'rgba(26,107,60,0.12)'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, position: 'bottom', labels: { font: { size: 10 }, padding: 6 } },
+      tooltip: { callbacks: { label: ctx => `  ${ctx.label}: ${ctx.parsed.toFixed(1)}%` } }
     }
-  });
-}
+  }
+});
 
 // ── 10. TENURE CHURN ──
-{
-  const ctx = document.getElementById('tenureChurnChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: ['New (0–2 yrs)', 'Mid (3–6 yrs)', 'Long (7+ yrs)'],
-      datasets: [{
-        data: [21.15, 20.64, 19.51],
-        borderColor: RED,
-        backgroundColor: 'rgba(192,57,43,0.08)',
-        borderWidth: 2.5,
-        pointBackgroundColor: RED,
-        pointRadius: 6,
-        fill: true,
-        tension: 0.3,
-      }]
+renderChart('tenureChurnChart', {
+  type: 'line',
+  data: {
+    labels: ['New (0–2 yrs)', 'Mid (3–6 yrs)', 'Long (7+ yrs)'],
+    datasets: [{
+      data: [21.15, 20.64, 19.51],
+      borderColor: RED,
+      backgroundColor: 'rgba(192,57,43,0.08)',
+      borderWidth: 2.5,
+      pointBackgroundColor: RED,
+      pointRadius: 6,
+      fill: true,
+      tension: 0.3,
+    }]
+  },
+  options: {
+    ...defaults,
+    scales: {
+      y: { beginAtZero: false, min: 17, max: 24, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
+      x: { grid: { display: false } }
     },
-    options: {
-      ...defaults,
-      scales: {
-        y: { beginAtZero: false, min: 17, max: 24, ticks: { callback: v => v + '%' }, grid: { color: '#ede8dc' } },
-        x: { grid: { display: false } }
-      },
-      plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(2)}%` } } }
-    }
-  });
-}
+    plugins: { ...defaults.plugins, tooltip: { callbacks: { label: ctx => `  Churn: ${ctx.parsed.y.toFixed(2)}%` } } }
+  }
+});
 
 // ── 11. RADAR ──
-{
-  const ctx = document.getElementById('radarChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'radar',
-    data: {
-      labels: ['Balance\n(norm)', 'Age\n(norm)', 'Tenure\n(norm)', 'Products\n(norm)', 'CreditScore\n(norm)', 'Salary\n(norm)'],
-      datasets: [
-        {
-          label: 'Churned',
-          data: [91.1, 44.8, 4.9, 1.6, 645.4, 100.0],
-          borderColor: RED, backgroundColor: 'rgba(192,57,43,0.15)',
-          borderWidth: 2, pointBackgroundColor: RED,
-        },
-        {
-          label: 'Retained',
-          data: [72.7, 37.4, 5.1, 1.5, 651.9, 100.2],
-          borderColor: GREEN, backgroundColor: 'rgba(26,107,60,0.15)',
-          borderWidth: 2, pointBackgroundColor: GREEN,
-        }
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: true, position: 'top', labels: { font: { size: 11 } } } },
-      scales: { r: { grid: { color: '#ede8dc' }, ticks: { display: false } } }
-    }
-  });
-}
+renderChart('radarChart', {
+  type: 'radar',
+  data: {
+    labels: ['Balance\n(norm)', 'Age\n(norm)', 'Tenure\n(norm)', 'Products\n(norm)', 'CreditScore\n(norm)', 'Salary\n(norm)'],
+    datasets: [
+      {
+        label: 'Churned',
+        data: [91.1, 44.8, 4.9, 1.6, 645.4, 100.0],
+        borderColor: RED, backgroundColor: 'rgba(192,57,43,0.15)',
+        borderWidth: 2, pointBackgroundColor: RED,
+      },
+      {
+        label: 'Retained',
+        data: [72.7, 37.4, 5.1, 1.5, 651.9, 100.2],
+        borderColor: GREEN, backgroundColor: 'rgba(26,107,60,0.15)',
+        borderWidth: 2, pointBackgroundColor: GREEN,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: true, position: 'top', labels: { font: { size: 11 } } } },
+    scales: { r: { grid: { color: '#ede8dc' }, ticks: { display: false } } }
+  }
+});
 </script>
 </body>
 </html>
