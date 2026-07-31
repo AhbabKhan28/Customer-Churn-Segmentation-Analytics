@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "churn-analytics"
+version = "0.1.0"
+description = "Analysis logic for the European Bank customer churn & segmentation report"
+requires-python = ">=3.9"
+dependencies = [
+    "pandas>=1.5",
+]
+
+[project.optional-dependencies]
+excel = ["openpyxl>=3.0"]
+test = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "openpyxl>=3.0",
+]
+
+[tool.setuptools]
+packages = ["churn_analytics"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=churn_analytics --cov-report=term-missing"
