@@ -14,8 +14,89 @@ const PALETTE = {
 
 const BASE_OPTIONS = { responsive: true, maintainAspectRatio: false };
 
-function ctxFor(canvasId) {
-  return document.getElementById(canvasId).getContext('2d');
+const LOG_PREFIX = '[churn-dashboard]';
+
+function logError(context, error) {
+  console.error(`${LOG_PREFIX} ${context}:`, error);
+}
+
+/** Replaces a chart's canvas with a visible, screen-reader announced failure notice. */
+function showChartError(canvasId, error) {
+  const canvas = document.getElementById(canvasId);
+  const wrap = canvas && canvas.parentElement;
+  if (!wrap) {
+    // Without a canvas there is nowhere to anchor the notice, so fall back to
+    // the page banner rather than leaving the failure invisible.
+    showPageError(`A chart could not be rendered: ${error.message}`);
+    return;
+  }
+  canvas.style.display = 'none';
+  const box = document.createElement('div');
+  box.className = 'chart-error';
+  box.setAttribute('role', 'alert');
+  const title = document.createElement('strong');
+  title.textContent = 'Chart could not be rendered';
+  const detail = document.createElement('span');
+  detail.textContent = error.message;
+  box.append(title, detail);
+  wrap.appendChild(box);
+}
+
+/** Adds a page-level alert banner at the top of <main>. */
+function showPageError(message) {
+  const main = document.querySelector('main');
+  if (!main) return;
+  const banner = document.createElement('div');
+  banner.className = 'page-error';
+  banner.setAttribute('role', 'alert');
+  banner.textContent = message;
+  main.prepend(banner);
+}
+
+/**
+ * Builds a chart, isolating failures: one broken chart must neither abort the
+ * remaining charts on the page nor leave a blank canvas with no explanation.
+ */
+function renderChart(canvasId, config) {
+  try {
+    if (typeof Chart === 'undefined') {
+      throw new Error('Chart.js library is unavailable.');
+    }
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) {
+      throw new Error(`Canvas element "#${canvasId}" is missing from the page.`);
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error(`2D rendering context unavailable for "#${canvasId}".`);
+    }
+    return new Chart(ctx, config);
+  } catch (error) {
+    logError(`failed to render chart "${canvasId}"`, error);
+    showChartError(canvasId, error);
+    return null;
+  }
+}
+
+function reportChartLibraryAvailability() {
+  if (!window.chartLibraryLoadFailed && typeof Chart !== 'undefined') return;
+  const message = 'Chart.js could not be loaded, so the visualisations on this page are unavailable. '
+    + 'The KPI cards and tables below are unaffected.';
+  logError('chart library load', new Error(message));
+  showPageError(message);
+}
+
+window.addEventListener('error', event => {
+  logError('uncaught error', event.error || event.message);
+});
+window.addEventListener('unhandledrejection', event => {
+  logError('unhandled promise rejection', event.reason);
+});
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', reportChartLibraryAvailability);
+} else {
+  reportChartLibraryAvailability();
 }
 
 function legend({ position = 'top', size = 11, padding } = {}) {
@@ -60,7 +141,7 @@ function percentScales({ max, min = 0, beginAtZero = true, stacked = false } = {
 
 /** Single-series bar chart of percentages, one colour per bar. */
 function percentBarChart(canvasId, { labels, data, colors, max, tooltipPrefix = 'Churn', decimals = 1 }) {
-  return new Chart(ctxFor(canvasId), {
+  return renderChart(canvasId, {
     type: 'bar',
     data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 4 }] },
     options: {
@@ -73,7 +154,7 @@ function percentBarChart(canvasId, { labels, data, colors, max, tooltipPrefix = 
 
 /** Multi-series grouped bar chart of percentages. */
 function groupedPercentBarChart(canvasId, { labels, datasets, max, legendSize = 10 }) {
-  return new Chart(ctxFor(canvasId), {
+  return renderChart(canvasId, {
     type: 'bar',
     data: {
       labels,
@@ -89,7 +170,7 @@ function groupedPercentBarChart(canvasId, { labels, datasets, max, legendSize = 
 
 /** Stacked bar chart of absolute customer counts. */
 function stackedCountBarChart(canvasId, { labels, datasets }) {
-  return new Chart(ctxFor(canvasId), {
+  return renderChart(canvasId, {
     type: 'bar',
     data: {
       labels,
@@ -108,7 +189,7 @@ function stackedCountBarChart(canvasId, { labels, datasets }) {
 
 /** Doughnut chart whose slices are percentages. */
 function percentDoughnutChart(canvasId, { labels, data, colors, legendPadding = 8 }) {
-  return new Chart(ctxFor(canvasId), {
+  return renderChart(canvasId, {
     type: 'doughnut',
     data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
     options: {
@@ -123,7 +204,7 @@ function percentDoughnutChart(canvasId, { labels, data, colors, legendPadding = 
 
 /** Single-series filled line chart of percentages. */
 function percentLineChart(canvasId, { labels, data, color, min, max, tooltipPrefix = 'Churn', decimals = 2 }) {
-  return new Chart(ctxFor(canvasId), {
+  return renderChart(canvasId, {
     type: 'line',
     data: {
       labels,
@@ -148,7 +229,7 @@ function percentLineChart(canvasId, { labels, data, color, min, max, tooltipPref
 
 /** Radar chart comparing normalized profiles. */
 function profileRadarChart(canvasId, { labels, series }) {
-  return new Chart(ctxFor(canvasId), {
+  return renderChart(canvasId, {
     type: 'radar',
     data: {
       labels,
