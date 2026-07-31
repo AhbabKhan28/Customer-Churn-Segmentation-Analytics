@@ -1,0 +1,120 @@
+/* Shared design tokens and base layout for the European Bank churn deliverables. */
+
+:root {
+  --ink: #0d1117;
+  --paper: #f5f0e8;
+  --cream: #ede8dc;
+  --card: #faf7f2;
+  --border: #d4cfc4;
+  --muted: #5c5549;
+  --shadow: rgba(13, 17, 23, 0.08);
+
+  --red: #c0392b;
+  --orange: #e67e22;
+  --gold: #b8860b;
+  --green: #1a6b3c;
+  --blue: #2563eb;
+
+  /* Semantic aliases */
+  --accent: var(--red);
+  --accent2: var(--orange);
+  --safe: var(--green);
+  --france: var(--blue);
+  --germany: var(--red);
+  --spain: var(--orange);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 48px 64px 40px;
+  position: relative;
+  overflow: hidden;
+}
+header::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--red), var(--orange), var(--gold));
+}
+header h1 span { color: var(--red); }
+
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--orange);
+  border: 1px solid var(--orange);
+  padding: 4px 12px;
+  border-radius: 2px;
+  margin-bottom: 16px;
+}
+
+/* ── LAYOUT ── */
+main { padding: 48px 64px; max-width: 1400px; margin: 0 auto; }
+section { margin-bottom: 64px; }
+hr.divider { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+/* ── SURFACES ── */
+.surface {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 28px 24px;
+  position: relative;
+  overflow: hidden;
+}
+.surface.lift { transition: transform 0.2s, box-shadow 0.2s; }
+.surface.lift:hover { transform: translateY(-2px); box-shadow: 0 6px 24px var(--shadow); }
+.surface.top-rule::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--accent);
+}
+.surface.top-rule.safe::before { background: var(--green); }
+.surface.top-rule.warn::before { background: var(--orange); }
+.surface.top-rule.info::before { background: var(--blue); }
+
+/* ── PILLS / TAGS ── */
+.tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 2px;
+}
+
+/* ── FOOTER ── */
+footer {
+  background: var(--ink);
+  color: #555;
+  padding: 32px 64px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+footer strong { color: var(--paper); }
+
+@media (max-width: 768px) {
+  header, main, footer { padding-left: 24px; padding-right: 24px; }
+}
